@@ -18,6 +18,7 @@ exports.create = async (body, files, app) => {
   const listing = await repository.create({
     ...body,
     price: Number(body.price),
+    bedrooms: body.bedrooms === undefined || body.bedrooms === "" ? null : Number(body.bedrooms),
     images: files?.images ? files.images.map((file) => file.path) : [],
     videos: files?.videos ? files.videos.map((file) => file.path) : [],
     commission: Number(body.commission || 0),
@@ -32,8 +33,25 @@ exports.create = async (body, files, app) => {
   return listing;
 };
 
-exports.findAll = (filters) => {
-  const { location, search, type, minPrice, maxPrice, sort, lat, lng, radius } = filters;
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const sizeSearchPattern = (size) => {
+  const match = size.match(/^\s*(\d+(?:\.\d+)?)\s*(sq\s*ft|sqft|square\s+feet|square\s+foot|acres?|cents?)\s*$/i);
+  if (!match) return null;
+  const number = escapeRegex(match[1]);
+  const unit = match[2].toLowerCase().startsWith("sq") || match[2].toLowerCase().startsWith("square")
+    ? "(?:sq\\.?\\s*ft|sqft|square\\s+feet|square\\s+foot)"
+    : match[2].toLowerCase().startsWith("acre")
+      ? "acres?"
+      : "cents?";
+  return new RegExp(`(?:^|\\D)${number}\\s*${unit}\\b`, "i");
+};
+
+const buildFindAllQuery = (filters) => {
+  const { location, search, type, bedrooms, amenities, size, minPrice, maxPrice, sort, lat, lng, radius } = filters;
+  const requestedAmenities = (Array.isArray(amenities) ? amenities : typeof amenities === "string" ? [amenities] : [])
+    .filter((amenity) => typeof amenity === "string" && amenity.trim())
+    .slice(0, 8);
   const query = { isArchived: { $ne: true }, lifecycle: { $ne: "draft" } };
   if (minPrice || maxPrice) { query.price = {}; if (minPrice) query.price.$gte = Number(minPrice); if (maxPrice) query.price.$lte = Number(maxPrice); }
   if (lat && lng && radius) {
@@ -42,7 +60,52 @@ exports.findAll = (filters) => {
     query.longitude = { $gte: Number(lng) - radiusKm / kx, $lte: Number(lng) + radiusKm / kx };
   } else if (search && search.trim() !== "") { const expression = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" }; query.$or = [{ location: expression }, { title: expression }];
   } else if (location && location.trim() !== "") query.location = { $regex: location.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
-  if (type) query.propertyType = type;
+  const criteria = [];
+  if (bedrooms !== undefined && bedrooms !== "" && Number.isInteger(Number(bedrooms)) && Number(bedrooms) > 0) {
+    const count = Number(bedrooms);
+    const bedroomPattern = new RegExp(`(?:^|\\D)${count}\\s*(?:bed(?:room)?s?|bhk)\\b`, "i");
+    criteria.push({
+      $or: [
+        { bedrooms: count },
+        { title: bedroomPattern },
+        { description: bedroomPattern },
+        { size: bedroomPattern },
+        { amenities: bedroomPattern },
+      ],
+    });
+    query.propertyType = type === "House" || type === "Apartment"
+      ? type
+      : { $in: ["House", "Apartment"] };
+  } else if (type) query.propertyType = type;
+
+  if (requestedAmenities.length) {
+    criteria.push({
+      amenities: {
+        $all: requestedAmenities.map((amenity) => new RegExp(escapeRegex(amenity.trim().slice(0, 40)), "i")),
+      },
+    });
+  }
+
+  if (size) {
+    const pattern = sizeSearchPattern(size);
+    if (pattern) criteria.push({ size: pattern });
+  }
+
+  if (criteria.length) {
+    if (query.$or) {
+      criteria.unshift({ $or: query.$or });
+      delete query.$or;
+    }
+    query.$and = [...(query.$and || []), ...criteria];
+  }
+
+  return query;
+};
+
+exports.buildFindAllQuery = buildFindAllQuery;
+exports.findAll = (filters) => {
+  const query = buildFindAllQuery(filters);
+  const { sort } = filters;
   const sortOption = sort === "price_low" ? { price: 1 } : sort === "price_high" ? { price: -1 } : { createdAt: -1 };
   return repository.find(query, sortOption);
 };
@@ -90,6 +153,7 @@ exports.update = async (id, body, files) => {
   const update = { ...body };
   delete update.lifecycle;
   ["price", "commission", "latitude", "longitude"].forEach((key) => { if (body[key] !== undefined) update[key] = Number(body[key]); });
+  if (body.bedrooms !== undefined) update.bedrooms = body.bedrooms === "" ? null : Number(body.bedrooms);
   if (body.amenities !== undefined) update.amenities = Array.isArray(body.amenities) ? body.amenities : [body.amenities];
   const listing = await repository.findById(id);
   if (!listing) return null;

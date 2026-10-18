@@ -5,6 +5,7 @@ const listingsSchema = new mongoose.Schema({
   price: { type: Number, required: true, min: 0 },
   location: { type: String, required: true, trim: true, maxlength: 300 },
   size: { type: String, default: "", trim: true, maxlength: 100 },
+  bedrooms: { type: Number, default: null, min: 0, max: 20 },
   propertyType: { type: String, enum: ["Land", "House", "Apartment"], default: "Land" },
   description: { type: String, default: "", maxlength: 500 },
   images: { type: [String], default: [] },

@@ -5,6 +5,8 @@ const controller = require("./listing.controller");
 const { requireAuth, requireAdmin } = require("../../middleware/auth");
 const upload = multer({ storage });
 router.post("/", requireAuth, requireAdmin, upload.fields([{ name: "images", maxCount: 10 }, { name: "videos", maxCount: 2 }]), controller.create);
+router.post("/ai-search", controller.aiSearch);
+router.post("/ai-compare", controller.aiCompare);
 router.get("/admin/inventory", requireAuth, requireAdmin, controller.findInventory);
 router.patch("/:id/status", requireAuth, requireAdmin, controller.updateStatus); router.get("/", controller.findAll); router.get("/:id", controller.findById);
 router.patch("/:id/lifecycle", requireAuth, requireAdmin, controller.setLifecycle);

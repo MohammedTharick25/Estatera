@@ -32,7 +32,7 @@
 
 - Editorial home page with verified-property trust indicators.
 - Browse land, houses, and apartments in list or interactive map view.
-- Search by locality or property title.
+- Search by locality or property title, including AI-assisted natural-language search through Groq for property type, budget, location, bedroom count, listed amenities, and exact stated size.
 - Filter by property type, location radius, and sort order.
 - Featured collections, trending listings, latest arrivals, and selected opportunities.
 - Property detail pages with photo/video galleries, amenities, size, location, share links, comparison, wishlist, and related properties.
@@ -40,6 +40,7 @@
 - Direct **Call for details** action and a property-specific WhatsApp enquiry with customer information prefilled when available.
 - Premium downloadable PDF brochure with private-pricing language.
 - Compare properties side-by-side by availability, location, property type, size, status, and amenities.
+- Ask Groq AI to explain differences between selected properties using only public listing details; private prices are excluded.
 - Recently viewed listings saved locally on the device.
 - Custom responsive 404 page.
 
@@ -165,6 +166,11 @@ CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
 
 BREVO_API_KEY=your_brevo_api_key
+
+# Optional: enables natural-language property search (Groq free-tier model).
+# The normal property search remains available when these are not configured.
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-20b
 ```
 
 Create `frontend/.env`:

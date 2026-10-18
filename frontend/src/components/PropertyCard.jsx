@@ -60,7 +60,10 @@ export default function PropertyCard({ property }) {
         </div>
 
         <div className="p-5">
-          <p className="editorial-label mb-2 text-amber-700 dark:text-amber-400">{property?.propertyType || t`Private collection`}</p>
+          <p className="editorial-label mb-2 text-amber-700 dark:text-amber-400">
+            {property?.propertyType || t`Private collection`}
+            {property?.bedrooms ? ` · ${property.bedrooms} BHK` : ""}
+          </p>
           <h3 className="display-face text-2xl font-bold text-slate-800 dark:text-white line-clamp-1">
             {property?.title || t`New Property`}
           </h3>

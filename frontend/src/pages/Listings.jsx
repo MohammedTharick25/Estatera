@@ -32,12 +32,16 @@ export default function Listings() {
   const [properties, setProperties] = useState([]);
   const [viewMode, setViewMode] = useState("list");
   const [loading, setLoading] = useState(true);
+  const [aiSearching, setAiSearching] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
   // Set default maxPrice to a very high number so nothing is hidden by default
   const [filter, setFilter] = useState({
     type: "",
     search: "",
+    bedrooms: null,
+    amenities: [],
+    size: null,
     sort: "newest",
     maxPrice: 100000000,
     radius: 0,
@@ -46,11 +50,18 @@ export default function Listings() {
   });
 
   const debounceRef = useRef(null);
+  const pendingAiSearchRef = useRef(null);
+
+  const updateFilter = (update) => {
+    pendingAiSearchRef.current = null;
+    setFilter(update);
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (!params.toString()) return;
-    setFilter((current) => ({ ...current, search: params.get("location") || "", type: params.get("type") || "", sort: params.get("sort") || "newest", maxPrice: Number(params.get("maxPrice")) || 100000000, radius: Number(params.get("radius")) || 0 }));
+    pendingAiSearchRef.current = null;
+    setFilter((current) => ({ ...current, search: params.get("location") || "", type: params.get("type") || "", bedrooms: null, amenities: [], size: null, sort: params.get("sort") || "newest", maxPrice: Number(params.get("maxPrice")) || 100000000, radius: Number(params.get("radius")) || 0 }));
   }, [location.search]);
 
   // --- CURATED COLLECTIONS LOGIC ---
@@ -82,12 +93,15 @@ export default function Listings() {
     return null;
   };
 
-  const fetchProperties = async (f) => {
+  const fetchProperties = async (f, aiSearchToken) => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
       if (f.type) params.append("type", f.type);
       if (f.search) params.append("search", f.search);
+      if (f.bedrooms) params.append("bedrooms", f.bedrooms);
+      f.amenities?.forEach((amenity) => params.append("amenities", amenity));
+      if (f.size) params.append("size", f.size);
       if (f.sort) params.append("sort", f.sort);
       if (f.maxPrice) params.append("maxPrice", f.maxPrice);
       if (f.radius > 0 && f.lat && f.lng) {
@@ -99,8 +113,28 @@ export default function Listings() {
         `${import.meta.env.VITE_API_URL}/api/listings?${params.toString()}`,
       );
       setProperties(res.data);
+      if (aiSearchToken && pendingAiSearchRef.current === aiSearchToken) {
+        pendingAiSearchRef.current = null;
+        if (res.data.length === 0) {
+          const requestedCriteria = [
+            aiSearchToken.bedrooms ? `${aiSearchToken.bedrooms} BHK` : "",
+            aiSearchToken.type,
+            ...aiSearchToken.amenities,
+            aiSearchToken.size,
+            aiSearchToken.search,
+            aiSearchToken.maxPrice ? `up to ₹${Number(aiSearchToken.maxPrice).toLocaleString("en-IN")}` : "",
+          ].filter(Boolean).join(", ");
+          toast.error(t`No properties are currently available matching: ${requestedCriteria}. Try adjusting your search.`);
+        } else {
+          toast.success(t`Found ${res.data.length} properties matching your AI search.`);
+        }
+      }
     } catch (err) {
       console.error(err);
+      if (aiSearchToken && pendingAiSearchRef.current === aiSearchToken) {
+        pendingAiSearchRef.current = null;
+        toast.error(t`Your AI search was understood, but property listings could not be loaded. Please try again.`);
+      }
     } finally {
       setLoading(false);
     }
@@ -117,7 +151,7 @@ export default function Listings() {
           currentFilter.lng = coords.lng;
         }
       }
-      fetchProperties(currentFilter);
+      fetchProperties(currentFilter, pendingAiSearchRef.current);
     }, 600);
     return () => clearTimeout(debounceRef.current);
   }, [filter]);
@@ -126,13 +160,61 @@ export default function Listings() {
   const isSearching =
     filter.search !== "" ||
     filter.type !== "" ||
+    filter.bedrooms !== null ||
+    filter.amenities.length > 0 ||
+    filter.size !== null ||
     filter.radius > 0 ||
-    filter.maxPrice < 100000000;
+    filter.maxPrice !== 100000000 ||
+    filter.sort !== "newest";
   const saveSearch = async () => {
     if (!user) return navigate("/login");
     const name = window.prompt(t`Name this saved search`, filter.search ? `${t`Properties in`} ${filter.search}` : t`My property search`);
     if (!name?.trim()) return;
     try { await axios.post(`${import.meta.env.VITE_API_URL}/api/saved-searches`, { name: name.trim(), filters: { location: filter.search, type: filter.type, maxPrice: filter.maxPrice, radius: filter.radius, sort: filter.sort } }); toast.success(t`Search saved to your profile.`); } catch (error) { toast.error(error.response?.data?.error || t`Unable to save this search.`); }
+  };
+  const runAiSearch = async () => {
+    if (!filter.search.trim()) {
+      toast.error(t`Enter a search request first.`);
+      return;
+    }
+
+    setAiSearching(true);
+    try {
+      const { data } = await axios.post(
+        `${import.meta.env.VITE_API_URL}/api/listings/ai-search`,
+        { query: filter.search },
+      );
+      const parsed = data.filters;
+      const aiSearchToken = {
+        bedrooms: parsed.bedrooms,
+        amenities: parsed.amenities,
+        size: parsed.size,
+        type: parsed.type,
+        maxPrice: parsed.maxPrice,
+        search: parsed.search || "",
+      };
+      pendingAiSearchRef.current = aiSearchToken;
+      setFilter((current) => ({
+        ...current,
+        search: parsed.search || "",
+        type: parsed.type || "",
+        bedrooms: parsed.bedrooms,
+        amenities: parsed.amenities,
+        size: parsed.size,
+        maxPrice: parsed.maxPrice ?? 100000000,
+        sort: parsed.sort || "newest",
+        radius: 0,
+        lat: null,
+        lng: null,
+      }));
+      if (parsed.hasUnsupportedCriteria) {
+        toast(t`AI applied the supported filters. Use the regular filters for other requirements.`);
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.error || t`AI search is temporarily unavailable. Please use the regular search filters.`);
+    } finally {
+      setAiSearching(false);
+    }
   };
 
   return (
@@ -151,10 +233,20 @@ export default function Listings() {
                 placeholder={t`Search by city, area or project...`}
                 value={filter.search}
                 onChange={(e) =>
-                  setFilter({ ...filter, search: e.target.value })
+                  updateFilter({ ...filter, search: e.target.value, bedrooms: null, amenities: [], size: null })
                 }
-                className="w-full rounded-xl border border-stone-200 bg-white py-4 pl-12 pr-4 font-medium text-stone-800 outline-none ring-emerald-800/20 transition-all focus:ring-2 dark:border-stone-700 dark:bg-slate-900 dark:text-white"
+                className="w-full rounded-xl border border-stone-200 bg-white py-4 pl-12 pr-32 font-medium text-stone-800 outline-none ring-emerald-800/20 transition-all focus:ring-2 dark:border-stone-700 dark:bg-slate-900 dark:text-white"
               />
+              <button
+                type="button"
+                onClick={runAiSearch}
+                disabled={aiSearching || !filter.search.trim()}
+                className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5 rounded-lg bg-emerald-950 px-3 py-2 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600"
+                aria-label={aiSearching ? t`Interpreting search` : t`Search with AI`}
+              >
+                <Sparkles size={16} />
+                {aiSearching ? t`Thinking...` : t`AI Search`}
+              </button>
             </div>
             <div className="flex gap-2 justify-between">
               <button
@@ -199,7 +291,7 @@ export default function Listings() {
                   <select
                     value={filter.type}
                     onChange={(e) =>
-                      setFilter({ ...filter, type: e.target.value })
+                      updateFilter({ ...filter, type: e.target.value })
                     }
                     className="w-full p-4 rounded-2xl bg-white dark:bg-slate-800 dark:text-white shadow-sm border-none"
                   >
@@ -223,7 +315,7 @@ export default function Listings() {
                     step="500000"
                     value={filter.maxPrice}
                     onChange={(e) =>
-                      setFilter({ ...filter, maxPrice: e.target.value })
+                      updateFilter({ ...filter, maxPrice: e.target.value })
                     }
                     className="hidden w-full h-1.5 bg-blue-100 rounded-lg appearance-none accent-blue-600"
                   />
@@ -240,7 +332,7 @@ export default function Listings() {
                     step="5"
                     value={filter.radius}
                     onChange={(e) =>
-                      setFilter({ ...filter, radius: e.target.value })
+                      updateFilter({ ...filter, radius: e.target.value })
                     }
                     className="w-full h-1.5 bg-blue-100 rounded-lg appearance-none accent-blue-600"
                   />
@@ -354,7 +446,7 @@ export default function Listings() {
                   {properties.length > 8 && (
                     <div className="mt-10 text-center">
                       <button
-                        onClick={() => setFilter({ ...filter, search: " " })} // Triggers standard grid view
+                        onClick={() => updateFilter({ ...filter, search: " " })} // Triggers standard grid view
                         className="px-10 py-4 bg-slate-900 dark:bg-white text-white dark:text-black rounded-2xl font-bold hover:scale-105 transition-transform"
                       >
                         {t`View All Properties`}

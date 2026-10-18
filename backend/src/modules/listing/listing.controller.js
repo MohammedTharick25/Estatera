@@ -1,6 +1,28 @@
 const service = require("./listing.service");
+const aiSearchService = require("./aiSearch.service");
+const aiCompareService = require("./aiCompare.service");
 exports.create = async (req, res) => { try { res.status(201).json(await service.create(req.body, req.files, req.app)); } catch (err) { console.error(err); res.status(500).json({ error: err.message }); } };
 exports.findAll = async (req, res) => { try { res.json(await service.findAll(req.query)); } catch (err) { res.status(500).json({ error: err.message }); } };
+exports.aiSearch = async (req, res) => {
+  try {
+    res.json({ filters: await aiSearchService.parseQuery(req.body?.query) });
+  } catch (err) {
+    if (err.status && err.status < 500) return res.status(err.status).json({ error: err.message });
+    if (err.status === 503 || err.status === 504) return res.status(err.status).json({ error: err.message });
+    console.error("AI property search failed:", err.message);
+    res.status(err.status || 502).json({ error: err.message });
+  }
+};
+exports.aiCompare = async (req, res) => {
+  try {
+    res.json(await aiCompareService.answerQuestion(req.body?.propertyIds, req.body?.question));
+  } catch (err) {
+    if (err.status && err.status < 500) return res.status(err.status).json({ error: err.message });
+    if (err.status === 503 || err.status === 504) return res.status(err.status).json({ error: err.message });
+    console.error("AI property comparison failed:", err.message);
+    res.status(err.status || 502).json({ error: err.message });
+  }
+};
 exports.findInventory = async (req, res) => { try { res.json(await service.findInventory(req.query)); } catch (err) { res.status(500).json({ error: err.message }); } };
 exports.findById = async (req, res) => { try { const listing = await service.findById(req.params.id); if (!listing) return res.status(404).json({ message: "Property not found" }); res.json(listing); } catch (err) { res.status(500).json({ error: err.message }); } };
 exports.updateStatus = async (req, res) => { try { res.json(await service.updateStatus(req.params.id, req.body.status)); } catch (err) { res.status(500).json({ error: err.message }); } };

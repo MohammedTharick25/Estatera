@@ -96,6 +96,7 @@ export default function AdminDashboard() {
     price: "",
     location: "",
     size: "",
+    bedrooms: "",
     propertyType: "Land",
     description: "",
     featured: false, // 👈 Add this
@@ -551,6 +552,7 @@ export default function AdminDashboard() {
             price: "",
             location: "",
             size: "",
+            bedrooms: "",
             propertyType: "Land",
             description: "",
             amenities: "",
@@ -580,7 +582,7 @@ export default function AdminDashboard() {
 
   const beginListingEdit = (listing) => {
     setEditingListingId(listing._id);
-    setFormData({ title: listing.title || "", price: listing.price || "", commission: listing.commission || 0, location: listing.location || "", size: listing.size || "", propertyType: listing.propertyType || "Land", description: listing.description || "", featured: Boolean(listing.featured), amenities: (listing.amenities || []).join(", "), latitude: listing.latitude, longitude: listing.longitude, lifecycle: listing.lifecycle || "published" });
+    setFormData({ title: listing.title || "", price: listing.price || "", commission: listing.commission || 0, location: listing.location || "", size: listing.size || "", bedrooms: listing.bedrooms || "", propertyType: listing.propertyType || "Land", description: listing.description || "", featured: Boolean(listing.featured), amenities: (listing.amenities || []).join(", "), latitude: listing.latitude, longitude: listing.longitude, lifecycle: listing.lifecycle || "published" });
     setImages([]); setVideos([]); setActiveTab("add");
     setRetainedImages(listing.images || []); setRetainedVideos(listing.videos || []);
   };
@@ -1185,6 +1187,18 @@ export default function AdminDashboard() {
                   value={formData.size}
                   onChange={(e) =>
                     setFormData({ ...formData, size: e.target.value })
+                  }
+                />
+
+                <FormInput
+                  label={t`Bedrooms (BHK)`}
+                  type="number"
+                  min="1"
+                  max="20"
+                  placeholder={t`e.g. 2`}
+                  value={formData.bedrooms}
+                  onChange={(e) =>
+                    setFormData({ ...formData, bedrooms: e.target.value })
                   }
                 />
 

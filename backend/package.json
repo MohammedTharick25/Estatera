@@ -5,7 +5,9 @@
   "scripts": {
     "check": "node --check server.js && node --check src/modules/user/user.routes.js && node --check src/modules/user/user.controller.js && node --check src/modules/user/user.service.js",
     "test": "node --test",
-    "start": "node server.js"
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "lint": "eslint . --ext .js"
   },
   "keywords": [],
   "author": "",
