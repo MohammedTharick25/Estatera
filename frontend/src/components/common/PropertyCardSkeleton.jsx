@@ -1,1 +1,12 @@
-export default function PropertyCardSkeleton() { return <div className="animate-pulse overflow-hidden rounded-[1.4rem] border border-stone-200 bg-white"><div className="h-64 bg-stone-200" /><div className="space-y-3 p-5"><div className="h-3 w-20 bg-stone-200" /><div className="h-6 w-4/5 bg-stone-200" /><div className="h-4 w-2/5 bg-stone-200" /></div></div>; }
+export default function PropertyCardSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-[1.4rem] border border-line bg-surface" aria-hidden="true">
+      <div className="skeleton h-64 !rounded-none" />
+      <div className="space-y-3 p-5">
+        <div className="skeleton h-3 w-20" />
+        <div className="skeleton h-6 w-4/5" />
+        <div className="skeleton h-4 w-2/5" />
+      </div>
+    </div>
+  );
+}

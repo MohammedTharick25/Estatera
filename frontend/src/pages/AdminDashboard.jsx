@@ -33,6 +33,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { t } from "@lingui/macro";
 import { useLingui } from "@lingui/react";
 import LocationPicker from "../components/LocationPicker";
+import { reverseGeocode, searchAddress } from "../services/geocode.service";
 import Swal from "sweetalert2";
 import {
   UserX,
@@ -466,22 +467,18 @@ export default function AdminDashboard() {
     }
   };
 
-  const API_TOKEN = import.meta.env.VITE_LOCATIONIQ_ACCESS_TOKEN;
-
   const handleSearchAddress = async () => {
     if (!formData.location)
       return toast.error(t`Enter a location to search!`, { duration: 3000 });
     try {
-      const res = await axios.get(
-        `https://us1.locationiq.com/v1/search.php?key=${API_TOKEN}&q=${encodeURIComponent(formData.location)}&format=json`,
-      );
-      if (res.data?.[0]) {
-        const { lat, lon, display_name } = res.data[0];
+      // Free OpenStreetMap geocoder (no API key); calls are throttled to 1/sec by the service.
+      const hit = await searchAddress(formData.location);
+      if (hit) {
         setFormData((prev) => ({
           ...prev,
-          latitude: parseFloat(lat),
-          longitude: parseFloat(lon),
-          location: display_name,
+          latitude: hit.lat,
+          longitude: hit.lng,
+          location: hit.label,
         }));
         toast.success(t`Location synced!`);
       } else {
@@ -498,11 +495,8 @@ export default function AdminDashboard() {
   const handleMapPinSelect = async (lat, lng) => {
     setFormData((prev) => ({ ...prev, latitude: lat, longitude: lng }));
     try {
-      const res = await axios.get(
-        `https://us1.locationiq.com/v1/reverse.php?key=${API_TOKEN}&lat=${lat}&lon=${lng}&format=json`,
-      );
-      if (res.data?.display_name)
-        setFormData((prev) => ({ ...prev, location: res.data.display_name }));
+      const label = await reverseGeocode(lat, lng);
+      if (label) setFormData((prev) => ({ ...prev, location: label }));
     } catch (err) {
       console.error(err);
     }
@@ -1315,7 +1309,7 @@ export default function AdminDashboard() {
               </form>
             </motion.div>
           )}
-          {showListingPreview && <div className="fixed inset-0 z-[1200] flex items-start justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:items-center sm:p-4"><div className="my-2 max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-[1.5rem] bg-[#fdfbf6] p-5 shadow-2xl dark:bg-slate-900 sm:my-4 sm:max-h-[calc(100dvh-2rem)] sm:rounded-[2rem] sm:p-8"><div className="flex items-start justify-between gap-4"><div className="min-w-0"><p className="editorial-label text-amber-700">Private preview</p><h2 className="display-face mt-2 break-words text-3xl font-bold dark:text-white sm:text-4xl">{formData.title || "Untitled property"}</h2></div><button type="button" onClick={() => setShowListingPreview(false)} className="shrink-0 rounded-full p-2 text-slate-500 hover:bg-stone-100 dark:hover:bg-slate-800"><X size={20}/></button></div>{retainedImages[0] && <img src={retainedImages[0]} alt="Property preview" className="mt-5 h-44 w-full rounded-2xl object-cover sm:mt-6 sm:h-56"/>}<div className="mt-5 grid gap-4 border-y border-stone-200 py-5 text-sm dark:border-slate-700 sm:mt-6 sm:grid-cols-2"><div><p className="text-xs font-bold uppercase tracking-widest text-slate-400">Price</p><p className="mt-1 font-black dark:text-white">{formData.price ? `₹${Number(formData.price).toLocaleString("en-IN")}` : "Not set"}</p></div><div><p className="text-xs font-bold uppercase tracking-widest text-slate-400">Location</p><p className="mt-1 break-words font-black dark:text-white">{formData.location || "Not set"}</p></div></div><p className="mt-5 text-sm leading-6 text-slate-600 dark:text-slate-300">{formData.description || "Add a description to complete the property presentation."}</p><p className="mt-6 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">This preview is private. Use Publish Property when you are ready to make it visible to customers.</p></div></div>}
+          {showListingPreview && <div className="fixed inset-0 z-[1200] flex items-start justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:items-center sm:p-4"><div className="my-2 max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-[1.5rem] bg-canvas p-5 shadow-2xl dark:bg-slate-900 sm:my-4 sm:max-h-[calc(100dvh-2rem)] sm:rounded-[2rem] sm:p-8"><div className="flex items-start justify-between gap-4"><div className="min-w-0"><p className="editorial-label text-amber-700">Private preview</p><h2 className="display-face mt-2 break-words text-3xl font-bold dark:text-white sm:text-4xl">{formData.title || "Untitled property"}</h2></div><button type="button" onClick={() => setShowListingPreview(false)} className="shrink-0 rounded-full p-2 text-slate-500 hover:bg-stone-100 dark:hover:bg-slate-800"><X size={20}/></button></div>{retainedImages[0] && <img src={retainedImages[0]} alt="Property preview" className="mt-5 h-44 w-full rounded-2xl object-cover sm:mt-6 sm:h-56"/>}<div className="mt-5 grid gap-4 border-y border-stone-200 py-5 text-sm dark:border-slate-700 sm:mt-6 sm:grid-cols-2"><div><p className="text-xs font-bold uppercase tracking-widest text-slate-400">Price</p><p className="mt-1 font-black dark:text-white">{formData.price ? `₹${Number(formData.price).toLocaleString("en-IN")}` : "Not set"}</p></div><div><p className="text-xs font-bold uppercase tracking-widest text-slate-400">Location</p><p className="mt-1 break-words font-black dark:text-white">{formData.location || "Not set"}</p></div></div><p className="mt-5 text-sm leading-6 text-slate-600 dark:text-slate-300">{formData.description || "Add a description to complete the property presentation."}</p><p className="mt-6 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">This preview is private. Use Publish Property when you are ready to make it visible to customers.</p></div></div>}
 
           {activeTab === "users" && (
             <div className="space-y-6">

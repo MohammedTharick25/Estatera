@@ -17,6 +17,8 @@ import { useAuth } from "../context/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { t } from "@lingui/macro";
 import useLocaleRerender from "../hooks/useLocaleRerender";
+import PaletteSwitcher from "./PaletteSwitcher";
+import { applyMode, getInitialDark } from "../lib/theme";
 
 export default function Navbar() {
   useLocaleRerender();
@@ -29,21 +31,19 @@ export default function Navbar() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    return localStorage.getItem("theme") === "dark";
-  });
+  const [isDarkMode, setIsDarkMode] = useState(getInitialDark);
+  const [scrolled, setScrolled] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
   const notificationPanelRef = useRef(null);
 
+  useEffect(() => { applyMode(isDarkMode, { animate: false }); }, [isDarkMode]);
+
   useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
-  }, [isDarkMode]);
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const captureInstallPrompt = (event) => { event.preventDefault(); setDeferredInstallPrompt(event); };
@@ -98,29 +98,35 @@ export default function Navbar() {
   const closeMenu = () => setIsMobileMenuOpen(false);
 
   return (
-    <nav className="sticky top-0 z-[1000] border-b border-stone-200/80 bg-[#fdfbf6]/90 backdrop-blur-xl dark:border-stone-700 dark:bg-[#101916]/90">
-      <div className="mx-auto flex max-w-[76rem] items-center justify-between gap-4 px-5 py-4">
+    <nav className={`glass sticky top-0 z-[1000] border-b transition-all duration-500 ${scrolled ? "border-line shadow-soft" : "border-transparent"}`}>
+      <div className={`mx-auto flex max-w-[76rem] items-center justify-between gap-4 px-5 transition-all duration-500 ${scrolled ? "py-2.5" : "py-4"}`}>
         <Link
           to="/"
-          className="display-face flex text-3xl font-bold tracking-tight text-emerald-950 dark:text-stone-100"
+          className="display-face flex text-3xl text-brand-900 transition-transform duration-300 hover:scale-[1.03] dark:text-neutral-100"
         >
           Estatera
         </Link>
 
         <div className="hidden md:flex items-center gap-8 font-semibold text-sm">
-          {navLinks.map((link) => (
-            <Link
-              key={link.path}
-              to={link.path}
-              className={`transition-colors hover:text-emerald-800 ${
-                location.pathname === link.path
-                  ? "text-emerald-800 dark:text-amber-300"
-                  : "text-stone-600 dark:text-stone-400"
-              }`}
-            >
-              {link.name}
-            </Link>
-          ))}
+          {navLinks.map((link) => {
+            const active = location.pathname === link.path;
+            return (
+              <Link
+                key={link.path}
+                to={link.path}
+                className={`relative rounded-full px-4 py-2 transition-colors hover:text-brand-600 ${active ? "text-brand-700 dark:text-brand-200" : "text-neutral-600 dark:text-neutral-400"}`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="nav-active"
+                    className="absolute inset-0 -z-10 rounded-full bg-brand-500/10 dark:bg-brand-400/15"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  />
+                )}
+                {link.name}
+              </Link>
+            );
+          })}
         </div>
 
         <div className="flex items-center gap-3">
@@ -134,6 +140,7 @@ export default function Navbar() {
               <div className="max-h-96 overflow-y-auto">{notifications.length ? notifications.map((item) => <div key={item._id} className={`group relative border-b border-stone-100 transition hover:bg-stone-50 dark:border-slate-800 dark:hover:bg-slate-800 ${item.readAt ? "opacity-60" : "bg-emerald-50/50 dark:bg-emerald-950/20"}`}><Link to={item.link || "/profile"} onClick={() => { markNotificationRead(item._id); setIsNotificationsOpen(false); }} className="block px-4 py-3 pr-11"><p className="text-sm font-bold dark:text-white">{item.title}</p><p className="mt-1 text-xs leading-5 text-stone-600 dark:text-stone-300">{item.message}</p><p className="mt-1 text-[10px] text-stone-400">{item.eventAt ? t`Scheduled for` : t`Sent`} {new Date(item.eventAt || item.createdAt).toLocaleString()}</p></Link><button onClick={(event) => deleteNotification(event, item._id)} aria-label={t`Delete notification`} className="absolute right-2 top-2 rounded-full p-1.5 text-stone-400 opacity-100 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 md:opacity-0 md:group-hover:opacity-100"><X size={14}/></button></div>) : <p className="px-4 py-10 text-center text-sm text-stone-500">{t`No notifications yet.`}</p>}</div>
             </div>}
           </div>}
+          <PaletteSwitcher />
           <button
             onClick={() => setIsDarkMode(!isDarkMode)}
             aria-label={t`Toggle colour theme`}
@@ -163,7 +170,7 @@ export default function Navbar() {
           ) : (
             <Link
               to="/login"
-              className="hidden rounded-full bg-emerald-950 px-5 py-2 text-sm font-semibold text-white shadow transition hover:bg-emerald-800 sm:block"
+              className="luxury-button hidden rounded-full px-5 py-2 text-sm font-semibold sm:block"
             >
               {t`Login`}
             </Link>
@@ -193,7 +200,8 @@ export default function Navbar() {
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              className="fixed top-0 right-0 z-[1100] flex h-[100dvh] w-[85%] max-w-[320px] flex-col border-l border-stone-200 bg-[#fdfbf6] shadow-2xl dark:border-stone-700 dark:bg-slate-900"
+              transition={{ type: "spring", stiffness: 320, damping: 34 }}
+              className="fixed top-0 right-0 z-[1100] flex h-[100dvh] w-[85%] max-w-[320px] flex-col border-l border-stone-200 bg-canvas shadow-2xl dark:border-stone-700 dark:bg-slate-900"
             >
               <div className="p-6 flex justify-between items-center border-b border-slate-100 dark:border-slate-800">
                 <span className="display-face text-2xl font-bold text-emerald-900 dark:text-emerald-200">
@@ -225,6 +233,7 @@ export default function Navbar() {
                   <Scale size={20} /> {t`Compare properties`}
                 </Link>
 
+                <div className="mt-1 rounded-xl border border-line p-2"><p className="editorial-label px-3 pb-1 pt-2 text-neutral-500">{t`Colour palette`}</p><PaletteSwitcher inline /></div>
                 <button onClick={() => setIsDarkMode((dark) => !dark)} className="flex items-center gap-4 rounded-xl p-4 text-left font-semibold text-slate-900 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-800">
                   {isDarkMode ? <Sun size={20} className="text-yellow-400" /> : <Moon size={20} />} {isDarkMode ? t`Light theme` : t`Dark theme`}
                 </button>
@@ -247,7 +256,7 @@ export default function Navbar() {
                   <Link
                     to="/login"
                     onClick={closeMenu}
-                    className="mt-4 flex justify-center rounded-xl bg-emerald-950 p-4 text-white"
+                    className="luxury-button mt-4 flex justify-center rounded-xl p-4 font-semibold"
                   >
                     {t`Login`}
                   </Link>

@@ -83,7 +83,7 @@ export default function Signup() {
             animate={{ opacity: 1, y: 0 }}
             className="flex items-center gap-2"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#b88a45] text-[#10241d] shadow-lg">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-500 text-night shadow-lg">
               <Gem size={20} />
             </div>
             <span className="text-white font-black text-2xl tracking-tighter uppercase italic">
@@ -97,7 +97,7 @@ export default function Signup() {
               animate={{ opacity: 1, x: 0 }}
               className="text-6xl font-black text-white leading-tight"
             >
-              {t`Building`} <br /> <span className="text-[#e7c47e]">{t`Legacies`}</span>{" "}
+              {t`Building`} <br /> <span className="text-accent-300">{t`Legacies`}</span>{" "}
               <br /> {t`Starting today.`}
             </motion.h1>
 
@@ -126,7 +126,7 @@ export default function Signup() {
       </div>
 
       {/* RIGHT SIDE: The Form */}
-      <div className="relative flex w-full flex-col justify-center overflow-y-auto bg-[#f0ede4] px-8 dark:bg-slate-950 md:px-20 lg:w-1/2 lg:px-32">
+      <div className="relative flex w-full flex-col justify-center overflow-y-auto bg-sunken px-8 dark:bg-slate-950 md:px-20 lg:w-1/2 lg:px-32">
         <Link
           to="/"
           className="absolute top-10 left-8 lg:left-32 text-slate-400 hover:text-blue-600 flex items-center gap-2 font-bold text-sm transition-all group"
@@ -187,6 +187,11 @@ export default function Signup() {
                   type={showPassword ? "text" : "password"}
                   name="password"
                   required
+                  minLength={8}
+                  maxLength={72}
+                  autoComplete="new-password"
+                  pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,72}"
+                  title="8-72 characters with an uppercase letter, a lowercase letter and a number"
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={handleChange}

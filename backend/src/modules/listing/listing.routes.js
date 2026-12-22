@@ -1,16 +1,24 @@
 const router = require("express").Router();
-const multer = require("multer");
-const { storage } = require("../../../config/cloudinary");
 const controller = require("./listing.controller");
 const { requireAuth, requireAdmin } = require("../../middleware/auth");
-const upload = multer({ storage });
-router.post("/", requireAuth, requireAdmin, upload.fields([{ name: "images", maxCount: 10 }, { name: "videos", maxCount: 2 }]), controller.create);
-router.post("/ai-search", controller.aiSearch);
-router.post("/ai-compare", controller.aiCompare);
+const { listingUpload } = require("../../middleware/upload");
+const { limiters } = require("../../middleware/security");
+
+const media = listingUpload.fields([{ name: "images", maxCount: 10 }, { name: "videos", maxCount: 2 }]);
+
+router.post("/", requireAuth, requireAdmin, media, controller.create);
+// These call a paid third-party LLM and are public, so they are the most abuse-prone routes in the API.
+router.post("/ai-search", limiters.ai, controller.aiSearch);
+router.post("/ai-compare", limiters.ai, controller.aiCompare);
 router.get("/admin/inventory", requireAuth, requireAdmin, controller.findInventory);
-router.patch("/:id/status", requireAuth, requireAdmin, controller.updateStatus); router.get("/", controller.findAll); router.get("/:id", controller.findById);
+router.patch("/:id/status", requireAuth, requireAdmin, controller.updateStatus);
+router.get("/", controller.findAll);
+router.get("/:id", controller.findById);
 router.patch("/:id/lifecycle", requireAuth, requireAdmin, controller.setLifecycle);
 router.patch("/:id/archive", requireAuth, requireAdmin, controller.setArchived);
-router.patch("/:id", requireAuth, requireAdmin, upload.fields([{ name: "images", maxCount: 10 }, { name: "videos", maxCount: 2 }]), controller.update);
-router.patch("/:id/view", controller.incrementViews); router.patch("/:id/like", controller.toggleLike); router.delete("/:id", requireAuth, requireAdmin, controller.remove);
+router.patch("/:id", requireAuth, requireAdmin, media, controller.update);
+router.patch("/:id/view", limiters.engagement, controller.incrementViews);
+router.patch("/:id/like", requireAuth, limiters.engagement, controller.toggleLike);
+router.delete("/:id", requireAuth, requireAdmin, controller.remove);
+
 module.exports = router;

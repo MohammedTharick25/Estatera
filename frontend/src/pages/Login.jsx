@@ -96,7 +96,7 @@ export default function Login() {
             animate={{ opacity: 1, y: 0 }}
             className="flex items-center gap-2"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#b88a45] text-[#10241d] shadow-lg">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-500 text-night shadow-lg">
               <Globe size={20} />
             </div>
             <span className="text-white font-black text-2xl tracking-tighter uppercase italic">
@@ -127,7 +127,7 @@ export default function Login() {
       </div>
 
       {/* RIGHT SIDE: Adjusted exactly like Signup page */}
-      <div className="relative flex w-full flex-col justify-center overflow-y-auto bg-[#f0ede4] px-8 dark:bg-slate-950 md:px-20 lg:w-1/2 lg:px-32">
+      <div className="relative flex w-full flex-col justify-center overflow-y-auto bg-sunken px-8 dark:bg-slate-950 md:px-20 lg:w-1/2 lg:px-32">
         {/* Identical Back Button Position */}
         <Link
           to="/"

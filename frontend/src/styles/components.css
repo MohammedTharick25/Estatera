@@ -1,0 +1,120 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   BASE + COMPONENT + MOTION PRIMITIVES (all colour comes from semantic roles)
+   ───────────────────────────────────────────────────────────────────────────── */
+@layer base {
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font-sans); font-optical-sizing: auto;
+    font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased;
+    transition: background-color .35s var(--ease-smooth), color .35s var(--ease-smooth);
+  }
+  ::selection { background: var(--accent-400); color: var(--neutral-950); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: .375rem; }
+  img { content-visibility: auto; }
+
+  /* Calm, themed scrollbars */
+  * { scrollbar-width: thin; scrollbar-color: var(--neutral-400) transparent; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-thumb { background: var(--neutral-400); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+}
+
+@layer components {
+  /* Typography helpers (names kept from the previous design so JSX needs no changes) */
+  .display-face { font-family: var(--font-display-stack); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: var(--display-leading); }
+  .editorial-label { letter-spacing: .16em; text-transform: uppercase; font-size: .68rem; font-weight: 700; }
+
+  /* Surfaces */
+  .luxury-surface { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .glass { background: color-mix(in oklab, var(--canvas) 78%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+  .card-lift { transition: transform .5s var(--ease-out-expo), box-shadow .5s var(--ease-out-expo), border-color .3s; }
+  .card-lift:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
+
+  /* Primary action: one confident colour, springy press, soft sheen on hover */
+  .luxury-button {
+    position: relative; isolation: isolate; overflow: hidden;
+    background: var(--action); color: var(--action-fg);
+    transition: transform .35s var(--ease-spring), background-color .25s, box-shadow .35s var(--ease-out-expo);
+  }
+  .luxury-button::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; transform: translateX(-120%) skewX(-18deg);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / .22), transparent);
+    transition: transform .8s var(--ease-out-expo);
+  }
+  .luxury-button:hover { background: var(--action-hover); transform: translateY(-2px); box-shadow: 0 10px 28px -8px var(--action); }
+  .luxury-button:hover::after { transform: translateX(120%) skewX(-18deg); }
+  .luxury-button:active { transform: translateY(0) scale(.97); }
+
+  /* Secondary: translucent pill that tints with the brand */
+  .btn-soft {
+    background: color-mix(in oklab, var(--brand-500) 12%, transparent); color: var(--ink);
+    border-radius: var(--radius-pill); padding: .6rem 1.25rem; font-weight: 600;
+    transition: background-color .25s, transform .35s var(--ease-spring);
+  }
+  .btn-soft:hover { background: color-mix(in oklab, var(--brand-500) 22%, transparent); transform: translateY(-1px); }
+  .btn-soft:active { transform: scale(.97); }
+
+  /* Links with a growing underline */
+  .link-underline { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size .45s var(--ease-out-expo); padding-bottom: 2px; }
+  .link-underline:hover, .link-underline:focus-visible { background-size: 100% 1.5px; }
+
+  /* Skeleton shimmer (token-coloured, works in both modes) */
+  .skeleton {
+    background: linear-gradient(100deg, var(--sunken) 30%, color-mix(in oklab, var(--sunken) 55%, var(--surface)) 50%, var(--sunken) 70%) 0 0 / 300% 100%;
+    animation: var(--animate-shimmer); border-radius: .5rem;
+  }
+
+  /* Stagger helper: <div class="stagger"> children rise in sequence */
+  .stagger > * { animation: var(--animate-fade-up); }
+  .stagger > *:nth-child(1) { animation-delay: .04s; } .stagger > *:nth-child(2) { animation-delay: .12s; }
+  .stagger > *:nth-child(3) { animation-delay: .2s; }  .stagger > *:nth-child(4) { animation-delay: .28s; }
+  .stagger > *:nth-child(5) { animation-delay: .36s; } .stagger > *:nth-child(n+6) { animation-delay: .44s; }
+
+  .live-dot { position: relative; display: inline-block; width: .5rem; height: .5rem; border-radius: 999px; background: var(--accent-400); }
+  .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: var(--animate-ping-soft); }
+}
+
+html, body, #root { min-width: 0; max-width: 100%; overflow-x: clip; }
+@media (max-width: 639px) {
+  html { font-size: 15px; }
+  .editorial-label { font-size: .61rem; letter-spacing: .14em; }
+}
+
+/* Leaflet uses high internal z-index values. This isolates maps below app UI. */
+.leaflet-safe-layer { position: relative; isolation: isolate; z-index: 0; }
+
+/* The listing preview is intentionally a full-screen dialog. On a phone its content must scroll inside it. */
+@media (max-width: 639px) {
+  div[class*="z-[9000]"] { align-items: flex-start; overflow-y: auto; }
+  div[class*="z-[9000]"] > div { max-height: calc(100dvh - 2rem); margin: 1rem 0; overflow-y: auto; border-radius: 1.5rem; padding: 1.25rem; }
+}
+
+.hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Smooth palette / theme changes without animating layout */
+html.theme-changing *, html.theme-changing *::before, html.theme-changing *::after { transition: background-color .35s var(--ease-smooth), color .35s var(--ease-smooth), border-color .35s var(--ease-smooth), fill .35s, stroke .35s !important; }
+
+/* Respect users who ask for less motion: keep content, drop travel. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .card-lift:hover, .luxury-button:hover { transform: none; }
+}
+
+/* ───────── Maps (Leaflet) ─────────
+   Unlayered on purpose: leaflet.css is unlayered, so layered rules would lose. Selectors are prefixed
+   with .leaflet-container for enough specificity regardless of stylesheet order. */
+.leaflet-container { font-family: var(--font-sans); background: var(--sunken); }
+.leaflet-container .estatera-pin { background: transparent; border: 0; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .35)); transition: transform .3s var(--ease-spring); }
+.leaflet-container .estatera-pin:hover { transform: translateY(-4px) scale(1.1); }
+.leaflet-container .leaflet-popup-content-wrapper { background: var(--surface); color: var(--ink); border-radius: 1rem; box-shadow: var(--shadow-hover); }
+.leaflet-container .leaflet-popup-tip { background: var(--surface); }
+.leaflet-container .leaflet-popup-content { margin: 12px 14px; }
+.leaflet-container .leaflet-popup-content p { margin: 0; }
+.leaflet-container a.leaflet-popup-close-button { color: var(--ink-soft); }
+.leaflet-container .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.leaflet-container .leaflet-bar a:hover { background: var(--surface-2); }
+.leaflet-container .leaflet-control-attribution { background: color-mix(in oklab, var(--canvas) 82%, transparent); color: var(--ink-soft); }
+.leaflet-container .leaflet-control-attribution a { color: var(--brand-600); }
+/* Dark mode: tint the free OSM tiles instead of needing a (paid) dark style. Markers/popups are unaffected. */
+.dark .leaflet-container .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.75); }

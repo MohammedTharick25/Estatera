@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }) => {
           logout();
         }
       } catch (err) {
-        if (err.response?.status === 401 || err.response?.status === 404) {
+        if (err.response?.status === 401 || err.response?.status === 403 || err.response?.status === 404) {
           logout();
         }
       }

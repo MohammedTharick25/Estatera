@@ -9,7 +9,7 @@
   content="width=device-width, initial-scale=1.0"
 />
 
-<meta name="theme-color" content="#0d2c24" />
+<meta name="theme-color" content="#171721" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -154,20 +154,23 @@
 />
 
 <link
-  href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=Fraunces:opsz,wght@9..144,400..600&display=swap"
   rel="stylesheet"
 />
 
-<!-- ========================= -->
-<!-- Basic Styles -->
-<!-- ========================= -->
-
+<!-- Apply the saved palette + light/dark mode BEFORE first paint (prevents a flash of the wrong theme). -->
+<script>
+  (function () {
+    try {
+      var d = document.documentElement, p = localStorage.getItem("palette"), m = localStorage.getItem("theme");
+      if (["mercury", "emerald", "ocean"].indexOf(p) > -1) d.setAttribute("data-palette", p);
+      if (m === "dark" || (!m && window.matchMedia("(prefers-color-scheme: dark)").matches)) d.classList.add("dark");
+    } catch (e) {}
+  })();
+</script>
 <style>
-  body {
-    font-family: "Manrope", sans-serif;
-    margin: 0;
-    background: #f8fafc;
-  }
+  /* Neutral first-paint colour only; real theming lives in src/styles/. */
+  html { background: #fbfcfd; } html.dark { background: #171721; }
 </style>
 
   </head>

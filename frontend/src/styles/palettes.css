@@ -1,0 +1,173 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   LAYER 1 · PALETTE PRIMITIVES
+   Raw 11-step ramps per palette. Nothing in the app reads these directly except
+   theme.css / semantic.css. To add a palette: copy a block, change the hex values.
+   Switch at runtime with  <html data-palette="mercury | emerald | ocean">.
+   brand   = primary identity      accent  = secondary highlight / eyebrows
+   neutral = canvas, ink, borders  info    = links, focus, interactive blue
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* mercury */
+:root, [data-palette="mercury"] {
+  --brand-50: #f1f3ff;
+  --brand-100: #e4e8ff;
+  --brand-200: #cdd4ff;
+  --brand-300: #aab5fa;
+  --brand-400: #7f8df3;
+  --brand-500: #5266eb;
+  --brand-600: #4150d6;
+  --brand-700: #3640ae;
+  --brand-800: #2f378c;
+  --brand-900: #2a306f;
+  --brand-950: #1a1d44;
+  --accent-50: #f3f6fd;
+  --accent-100: #e5ecfa;
+  --accent-200: #cddcf5;
+  --accent-300: #b5c9ef;
+  --accent-400: #9cb4e8;
+  --accent-500: #7f9bdc;
+  --accent-600: #6580c9;
+  --accent-700: #5166a8;
+  --accent-800: #404f82;
+  --accent-900: #333f66;
+  --accent-950: #1f2640;
+  --neutral-50: #fbfcfd;
+  --neutral-100: #f4f4fb;
+  --neutral-200: #ebebf5;
+  --neutral-300: #d6d6e2;
+  --neutral-400: #9a9aae;
+  --neutral-500: #70707d;
+  --neutral-600: #554e7b;
+  --neutral-700: #3d3858;
+  --neutral-800: #28253b;
+  --neutral-900: #1e1e2a;
+  --neutral-950: #171721;
+  --info-50: #f1f3ff;
+  --info-100: #e4e8ff;
+  --info-200: #cdd4ff;
+  --info-300: #aab5fa;
+  --info-400: #7f8df3;
+  --info-500: #5266eb;
+  --info-600: #4150d6;
+  --info-700: #3640ae;
+  --info-800: #2f378c;
+  --info-900: #2a306f;
+  --info-950: #1a1d44;
+  --surface-base: #ffffff;
+  --action-l: var(--brand-500);   --action-hover-l: var(--brand-600);   --action-fg-l: #ffffff;
+  --action-d: var(--brand-400);   --action-hover-d: var(--brand-300);   --action-fg-d: var(--neutral-950);
+  --font-display-stack: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 480; --display-tracking: -0.025em; --display-leading: 1.05;
+  --radius: 1rem; --radius-pill: 2.5rem;
+  --shadow-rgb: 40 37 59; --shadow-strength: .08;
+}
+
+/* emerald */
+[data-palette="emerald"] {
+  --brand-50: #f0f6f1;
+  --brand-100: #dce9de;
+  --brand-200: #bcd5c1;
+  --brand-300: #93b89c;
+  --brand-400: #5f9770;
+  --brand-500: #3a7a55;
+  --brand-600: #2c6246;
+  --brand-700: #234f3a;
+  --brand-800: #173d32;
+  --brand-900: #0d2c24;
+  --brand-950: #081c17;
+  --accent-50: #fbf6ea;
+  --accent-100: #f2e4c8;
+  --accent-200: #ecd29b;
+  --accent-300: #e7c47e;
+  --accent-400: #d7ae68;
+  --accent-500: #b88a45;
+  --accent-600: #9a7035;
+  --accent-700: #8e6a32;
+  --accent-800: #6f5126;
+  --accent-900: #4d391b;
+  --accent-950: #2c200f;
+  --neutral-50: #fdfbf6;
+  --neutral-100: #f5f3ed;
+  --neutral-200: #e9e5da;
+  --neutral-300: #d9d5ca;
+  --neutral-400: #a3a99f;
+  --neutral-500: #77837b;
+  --neutral-600: #53615b;
+  --neutral-700: #30443a;
+  --neutral-800: #213129;
+  --neutral-900: #16231e;
+  --neutral-950: #101916;
+  --info-50: #eff6ff;
+  --info-100: #dbeafe;
+  --info-200: #bfdbfe;
+  --info-300: #93c5fd;
+  --info-400: #60a5fa;
+  --info-500: #3b82f6;
+  --info-600: #2563eb;
+  --info-700: #1d4ed8;
+  --info-800: #1e40af;
+  --info-900: #1e3a8a;
+  --info-950: #172554;
+  --surface-base: #fffdf8;
+  --action-l: var(--brand-900);   --action-hover-l: var(--brand-700);   --action-fg-l: var(--neutral-50);
+  --action-d: var(--brand-200);   --action-hover-d: var(--brand-100);   --action-fg-d: var(--neutral-950);
+  --font-display-stack: "Fraunces", Georgia, "Times New Roman", serif;
+  --display-weight: 500; --display-tracking: -0.04em; --display-leading: .98;
+  --radius: 1.25rem; --radius-pill: 999px;
+  --shadow-rgb: 23 32 29; --shadow-strength: .12;
+}
+
+/* ocean */
+[data-palette="ocean"] {
+  --brand-50: #effafa;
+  --brand-100: #d3f1f1;
+  --brand-200: #a9e1e3;
+  --brand-300: #72cbd0;
+  --brand-400: #3fb0b8;
+  --brand-500: #229399;
+  --brand-600: #1a757d;
+  --brand-700: #185d65;
+  --brand-800: #174b52;
+  --brand-900: #123f45;
+  --brand-950: #082629;
+  --accent-50: #fff4ef;
+  --accent-100: #ffe4d8;
+  --accent-200: #ffc8b0;
+  --accent-300: #ffa57e;
+  --accent-400: #fb8454;
+  --accent-500: #ee6a37;
+  --accent-600: #d9511f;
+  --accent-700: #b53f18;
+  --accent-800: #923419;
+  --accent-900: #772f18;
+  --accent-950: #40150a;
+  --neutral-50: #f7fafb;
+  --neutral-100: #eef3f5;
+  --neutral-200: #e0e8ec;
+  --neutral-300: #cbd6dc;
+  --neutral-400: #98a8b1;
+  --neutral-500: #6b7d88;
+  --neutral-600: #4d5f6a;
+  --neutral-700: #384853;
+  --neutral-800: #26343e;
+  --neutral-900: #182229;
+  --neutral-950: #0e161b;
+  --info-50: #eff6ff;
+  --info-100: #dbeafe;
+  --info-200: #bfdbfe;
+  --info-300: #93c5fd;
+  --info-400: #60a5fa;
+  --info-500: #3b82f6;
+  --info-600: #2563eb;
+  --info-700: #1d4ed8;
+  --info-800: #1e40af;
+  --info-900: #1e3a8a;
+  --info-950: #172554;
+  --surface-base: #ffffff;
+  --action-l: var(--brand-700);   --action-hover-l: var(--brand-600);   --action-fg-l: #ffffff;
+  --action-d: var(--brand-300);   --action-hover-d: var(--brand-200);   --action-fg-d: var(--neutral-950);
+  --font-display-stack: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 560; --display-tracking: -0.03em; --display-leading: 1;
+  --radius: .875rem; --radius-pill: 999px;
+  --shadow-rgb: 14 22 27; --shadow-strength: .10;
+}

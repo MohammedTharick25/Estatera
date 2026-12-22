@@ -1,0 +1,58 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   LAYER 2 · SEMANTIC ROLES
+   What a colour is FOR, not what it is. Components use these (or the Tailwind
+   names mapped to them in theme.css). Light is the default; `.dark` flips roles.
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+  --canvas: var(--neutral-50);
+  --surface: var(--surface-base);
+  --surface-2: var(--neutral-100);
+  --sunken: var(--neutral-200);
+  --line: var(--neutral-200);
+  --ink: var(--neutral-800);
+  --ink-soft: var(--neutral-600);
+
+  /* The hero / footer "night" world stays dark in both modes. */
+  --night: var(--neutral-950);
+  --night-raised: var(--neutral-900);
+  --on-night: var(--neutral-100);
+
+  --action: var(--action-l);
+  --action-hover: var(--action-hover-l);
+  --action-fg: var(--action-fg-l);
+  --focus: var(--info-500);
+
+  --shadow: 0 1px 2px rgb(var(--shadow-rgb) / calc(var(--shadow-strength) * .5)), 0 18px 45px rgb(var(--shadow-rgb) / var(--shadow-strength));
+  --shadow-hover: 0 2px 4px rgb(var(--shadow-rgb) / calc(var(--shadow-strength) * .6)), 0 28px 60px rgb(var(--shadow-rgb) / calc(var(--shadow-strength) * 1.7));
+
+  --container: 76rem;
+
+  /* Legacy aliases so older rules keep working. */
+  --gold: var(--accent-500);
+  --gold-pale: var(--accent-100);
+  --forest: var(--brand-800);
+  --forest-strong: var(--brand-900);
+  --ink-legacy: var(--ink);
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: var(--neutral-950);
+  --surface: var(--neutral-900);
+  --surface-2: var(--neutral-800);
+  --sunken: var(--neutral-800);
+  --line: var(--neutral-800);
+  --ink: var(--neutral-100);
+  --ink-soft: var(--neutral-300);
+  --action: var(--action-d);
+  --action-hover: var(--action-hover-d);
+  --action-fg: var(--action-fg-d);
+  --focus: var(--info-400);
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 22px 60px rgb(0 0 0 / .4);
+  --shadow-hover: 0 2px 4px rgb(0 0 0 / .45), 0 30px 70px rgb(0 0 0 / .55);
+  --gold: var(--accent-400);
+  --gold-pale: var(--accent-900);
+  --forest: var(--brand-300);
+  --forest-strong: var(--brand-100);
+}

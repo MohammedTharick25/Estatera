@@ -1,0 +1,9 @@
+# Security headers for the static frontend (Netlify-style; on Render add the same under Settings > Headers).
+# Start with Content-Security-Policy-Report-Only, watch the console, then rename to Content-Security-Policy.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()
+  Strict-Transport-Security: max-age=15552000; includeSubDomains
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://ui-avatars.com https://tile.openstreetmap.org https://*.tile.openstreetmap.fr https://server.arcgisonline.com; media-src 'self' https://res.cloudinary.com; connect-src 'self' https://estatera-o1rf.onrender.com wss://estatera-o1rf.onrender.com https://api.emailjs.com https://nominatim.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'

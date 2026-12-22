@@ -4,6 +4,9 @@ import "./index.css";
 import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext";
 import axios from "axios";
+import { applyPalette, getStoredPalette } from "./lib/theme";
+
+applyPalette(getStoredPalette(), { animate: false });
 
 axios.interceptors.request.use((config) => {
   const apiUrl = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");

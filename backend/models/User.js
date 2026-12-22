@@ -23,6 +23,7 @@ const userSchema = new mongoose.Schema({
   passwordResetOtpExpires: { type: Date, default: null },
   passwordResetSessionId: { type: String, default: null },
   passwordResetLastSentAt: { type: Date, default: null },
+  passwordResetAttempts: { type: Number, default: 0, min: 0 },
   sessions: { type: [sessionSchema], default: [] },
 }, { timestamps: true });
 

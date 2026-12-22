@@ -13,10 +13,21 @@ const notifyUsers = (app, users, data) => Promise.allSettled(users.map((user) =>
 const notifyNewListing = (app, listing) => User.find({ isBlocked: false }).then((users) => notifyUsers(app, users, { type: "new_listing", title: "New verified property", message: `${listing.title} has just been added to the Estatera collection.`, link: `/property/${listing._id}` })).catch((err) => console.error("New-listing notification failed:", err.message));
 const notifyAvailabilityChange = (app, listing, lifecycle) => User.find({ isBlocked: false, favorites: listing._id }).then((users) => notifyUsers(app, users, { type: "property_update", title: "A saved property was updated", message: `${listing.title} is now ${lifecycle}.`, link: `/property/${listing._id}` })).catch((err) => console.error("Property-update notification failed:", err.message));
 
+// Only these keys may be set from a request. Everything else (views, likes, status, isArchived, timestamps…)
+// is server-controlled, so a crafted multipart body can no longer overwrite it.
+const LISTING_FIELDS = ["title", "price", "location", "size", "bedrooms", "propertyType", "description", "amenities", "featured", "latitude", "longitude", "commission"];
+const pick = (source = {}, keys) => Object.fromEntries(keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]));
+const parseUrlList = (json) => {
+  let list;
+  try { list = JSON.parse(json); } catch (_) { throw Object.assign(new Error("Invalid media list."), { status: 400 }); }
+  if (!Array.isArray(list)) throw Object.assign(new Error("Invalid media list."), { status: 400 });
+  return list.filter((url) => typeof url === "string" && /^https:\/\//i.test(url));
+};
+
 exports.create = async (body, files, app) => {
   const lifecycle = ["draft", "published", "sold"].includes(body.lifecycle) ? body.lifecycle : "published";
   const listing = await repository.create({
-    ...body,
+    ...pick(body, LISTING_FIELDS),
     price: Number(body.price),
     bedrooms: body.bedrooms === undefined || body.bedrooms === "" ? null : Number(body.bedrooms),
     images: files?.images ? files.images.map((file) => file.path) : [],
@@ -47,7 +58,14 @@ const sizeSearchPattern = (size) => {
   return new RegExp(`(?:^|\\D)${number}\\s*${unit}\\b`, "i");
 };
 
-const buildFindAllQuery = (filters) => {
+// Query strings can be arrays (?search=a&search=b); collapse to a scalar so string methods never throw.
+const scalarize = (value) => (Array.isArray(value) ? value[0] : value);
+const buildFindAllQuery = (rawFilters = {}) => {
+  const filters = { ...rawFilters };
+  for (const key of ["location", "search", "type", "size", "sort", "lat", "lng", "radius", "minPrice", "maxPrice", "bedrooms"]) {
+    const value = scalarize(filters[key]);
+    filters[key] = typeof value === "string" || typeof value === "number" ? value : undefined;
+  }
   const { location, search, type, bedrooms, amenities, size, minPrice, maxPrice, sort, lat, lng, radius } = filters;
   const requestedAmenities = (Array.isArray(amenities) ? amenities : typeof amenities === "string" ? [amenities] : [])
     .filter((amenity) => typeof amenity === "string" && amenity.trim())
@@ -58,8 +76,8 @@ const buildFindAllQuery = (filters) => {
     const radiusKm = Number(radius); const ky = 40000 / 360; const kx = Math.cos((Math.PI * lat) / 180) * ky;
     query.latitude = { $gte: Number(lat) - radiusKm / ky, $lte: Number(lat) + radiusKm / ky };
     query.longitude = { $gte: Number(lng) - radiusKm / kx, $lte: Number(lng) + radiusKm / kx };
-  } else if (search && search.trim() !== "") { const expression = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" }; query.$or = [{ location: expression }, { title: expression }];
-  } else if (location && location.trim() !== "") query.location = { $regex: location.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+  } else if (typeof search === "string" && search.trim() !== "") { const expression = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" }; query.$or = [{ location: expression }, { title: expression }];
+  } else if (typeof location === "string" && location.trim() !== "") query.location = { $regex: location.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   const criteria = [];
   if (bedrooms !== undefined && bedrooms !== "" && Number.isInteger(Number(bedrooms)) && Number(bedrooms) > 0) {
     const count = Number(bedrooms);
@@ -86,7 +104,7 @@ const buildFindAllQuery = (filters) => {
     });
   }
 
-  if (size) {
+  if (typeof size === "string" && size) {
     const pattern = sizeSearchPattern(size);
     if (pattern) criteria.push({ size: pattern });
   }
@@ -150,16 +168,15 @@ exports.setLifecycle = async (id, lifecycle, app) => {
   return updated;
 };
 exports.update = async (id, body, files) => {
-  const update = { ...body };
-  delete update.lifecycle;
+  const update = pick(body, LISTING_FIELDS);
   ["price", "commission", "latitude", "longitude"].forEach((key) => { if (body[key] !== undefined) update[key] = Number(body[key]); });
   if (body.bedrooms !== undefined) update.bedrooms = body.bedrooms === "" ? null : Number(body.bedrooms);
   if (body.amenities !== undefined) update.amenities = Array.isArray(body.amenities) ? body.amenities : [body.amenities];
   const listing = await repository.findById(id);
   if (!listing) return null;
   const arrayValue = (value) => value === undefined ? undefined : Array.isArray(value) ? value : [value];
-  const retainedImages = body.retainedImagesJson !== undefined ? JSON.parse(body.retainedImagesJson) : arrayValue(body.retainedImages);
-  const retainedVideos = body.retainedVideosJson !== undefined ? JSON.parse(body.retainedVideosJson) : arrayValue(body.retainedVideos);
+  const retainedImages = body.retainedImagesJson !== undefined ? parseUrlList(body.retainedImagesJson) : arrayValue(body.retainedImages);
+  const retainedVideos = body.retainedVideosJson !== undefined ? parseUrlList(body.retainedVideosJson) : arrayValue(body.retainedVideos);
   delete update.retainedImages; delete update.retainedVideos; delete update.retainedImagesJson; delete update.retainedVideosJson;
   if (retainedImages !== undefined || files?.images?.length) update.images = [...(retainedImages ?? listing.images), ...(files?.images || []).map((file) => file.path)];
   if (retainedVideos !== undefined || files?.videos?.length) update.videos = [...(retainedVideos ?? listing.videos), ...(files?.videos || []).map((file) => file.path)];

@@ -7,11 +7,12 @@ export default function Footer() {
   useLocaleRerender();
 
   return (
-    <footer className="bg-[#10241d] py-16 text-stone-300">
-      <div className="mx-auto grid max-w-304 grid-cols-1 gap-12 px-5 md:grid-cols-3">
+    <footer className="relative overflow-hidden bg-night py-16 text-neutral-300">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-500/15 blur-3xl" />
+      <div className="relative mx-auto grid max-w-304 grid-cols-1 gap-12 px-5 md:grid-cols-3">
         {/* Brand */}
         <div>
-          <p className="editorial-label mb-4 text-[#e7c47e]">Estatera</p>
+          <p className="editorial-label mb-4 text-accent-300">Estatera</p>
           <h3 className="display-face mb-4 text-4xl font-bold text-white">
             {t`Places made meaningful.`}
           </h3>
@@ -28,7 +29,7 @@ export default function Footer() {
             <li>
               <Link
                 to="/"
-                className="flex items-center gap-2 hover:text-white transition"
+                className="group flex items-center gap-2 transition hover:translate-x-1 hover:text-white"
               >
                 <Home size={16} /> {t`Home`}
               </Link>
@@ -36,7 +37,7 @@ export default function Footer() {
             <li>
               <Link
                 to="/listings"
-                className="flex items-center gap-2 hover:text-white transition"
+                className="group flex items-center gap-2 transition hover:translate-x-1 hover:text-white"
               >
                 <List size={16} /> {t`Available Listings`}
               </Link>
@@ -44,7 +45,7 @@ export default function Footer() {
             <li>
               <Link
                 to="/contact"
-                className="flex items-center gap-2 hover:text-white transition"
+                className="group flex items-center gap-2 transition hover:translate-x-1 hover:text-white"
               >
                 <Phone size={16} /> {t`Call Us`}
               </Link>
@@ -52,7 +53,7 @@ export default function Footer() {
             <li>
               <Link
                 to="/profile"
-                className="flex items-center gap-2 hover:text-white transition"
+                className="group flex items-center gap-2 transition hover:translate-x-1 hover:text-white"
               >
                 <User size={16} /> {t`Profile`}
               </Link>
@@ -73,7 +74,7 @@ export default function Footer() {
       </div>
 
       {/* Bottom */}
-      <div className="mx-auto mt-12 max-w-304 border-t border-white/15 px-5 pt-6 text-center text-xs text-stone-500">
+      <div className="mx-auto mt-12 max-w-304 border-t border-white/15 px-5 pt-6 text-center text-xs text-neutral-400">
         © {new Date().getFullYear()} Estatera. {t`Luxury Living`} {t`Redefined`}
       </div>
     </footer>

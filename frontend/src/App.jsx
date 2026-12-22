@@ -18,6 +18,7 @@ import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import CompareProperties from "./pages/CompareProperties";
 import { useEffect } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "./context/AuthContext";
 import { t } from "@lingui/macro";
 
@@ -38,8 +39,10 @@ i18n.load("hi", hiMessages);
 i18n.activate(savedLang);
 
 // Initialize Socket outside or in a useMemo to prevent multiple instances
+// The server authenticates the handshake with the user's JWT, so we connect only while signed in
+// and never tell the server who we are (it derives identity + role itself).
 const socket = io(`${import.meta.env.VITE_API_URL}`, {
-  autoConnect: true,
+  autoConnect: false,
 });
 
 function RouteSeo() {
@@ -55,48 +58,75 @@ function RouteSeo() {
   return <Seo title="Private Account" description="Estatera private account area." path={pathname} noIndex />;
 }
 
+function AnimatedRoutes() {
+  const location = useLocation();
+  const reduce = useReducedMotion();
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={location.pathname}
+        initial={reduce ? false : { opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <Routes location={location}>
+          <Route path="/" element={<Home />} />
+          <Route path="/listings" element={<Listings />} />
+          <Route path="/property/:id" element={<PropertyDetails />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/compare" element={<CompareProperties />} />
+          <Route path="/profile" element={<Profile />} />
+
+          {/* Protected Admin Route */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute adminOnly={true}>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
 function App() {
   const { user } = useAuth();
 
+  const token = user?.token;
   useEffect(() => {
-    if (user && user.user) {
-      // 1. Identity yourself to the backend
-      socket.emit("join", {
-        userId: user.user.id,
-        role: user.user.role,
-      });
-
-      // 2. Listen for User Notifications
-      socket.on("user_notification", (data) => {
-        toast.success(data.message, {
-          duration: 5000,
-          position: "top-right",
-          icon: "📅",
-          style: { borderRadius: "10px", background: "#333", color: "#fff" },
-        });
-      });
-
-      // 3. Listen for Admin Notifications
-      socket.on("admin_notification", (data) => {
-        toast(data.message, {
-          duration: 6000,
-          position: "top-right",
-          icon: "🔔",
-          style: {
-            border: "2px solid #2563eb",
-            padding: "16px",
-            fontWeight: "bold",
-          },
-        });
-      });
+    if (!token) {
+      socket.disconnect();
+      return undefined;
     }
+    socket.auth = { token };
+    socket.connect();
 
-    // Cleanup listeners on logout or unmount
+    const onUserNotification = (data) =>
+      toast.success(data.message, { duration: 5000, position: "top-right", icon: "📅" });
+    const onAdminNotification = (data) =>
+      toast(data.message, {
+        duration: 6000,
+        position: "top-right",
+        icon: "🔔",
+        style: { border: "1px solid var(--brand-500)" },
+      });
+
+    socket.on("user_notification", onUserNotification);
+    socket.on("admin_notification", onAdminNotification);
     return () => {
-      socket.off("user_notification");
-      socket.off("admin_notification");
+      socket.off("user_notification", onUserNotification);
+      socket.off("admin_notification", onAdminNotification);
     };
-  }, [user]);
+  }, [token]);
 
   return (
     <>
@@ -109,13 +139,14 @@ function App() {
             // Global styles for all toasts
             duration: 5000,
             style: {
-              background: "#1e293b", // Slate 800
-              color: "#fff",
-              borderRadius: "20px",
-              padding: "12px 24px",
+              background: "var(--night-raised)",
+              color: "var(--on-night)",
+              border: "1px solid color-mix(in oklab, var(--on-night) 12%, transparent)",
+              borderRadius: "999px",
+              padding: "12px 22px",
               fontSize: "14px",
-              fontWeight: "bold",
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
+              fontWeight: 600,
+              boxShadow: "var(--shadow-hover)",
             },
             success: {
               iconTheme: { primary: "#10b981", secondary: "#fff" },
@@ -129,31 +160,9 @@ function App() {
           <ScrollToTop />
           <RouteSeo />
           <Navbar />
-          <div className="min-h-screen bg-slate-50 flex flex-col">
+          <div className="min-h-screen bg-canvas flex flex-col">
             <main className="flex-grow">
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/listings" element={<Listings />} />
-                <Route path="/property/:id" element={<PropertyDetails />} />
-                <Route path="/contact" element={<Contact />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/signup" element={<Signup />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
-                <Route path="/compare" element={<CompareProperties />} />
-                <Route path="/profile" element={<Profile />} />
-
-                {/* Protected Admin Route */}
-                <Route
-                  path="/admin"
-                  element={
-                    <ProtectedRoute adminOnly={true}>
-                      <AdminDashboard />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
+              <AnimatedRoutes />
             </main>
             <Footer />
           </div>

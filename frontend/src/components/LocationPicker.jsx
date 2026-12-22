@@ -1,73 +1,34 @@
-import {
-  MapContainer,
-  TileLayer,
-  Marker,
-  useMapEvents,
-  useMap,
-} from "react-leaflet";
+import { MapContainer, Marker, useMap, useMapEvents } from "react-leaflet";
 import { useEffect } from "react";
-import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import FreeTileLayer from "./map/FreeTileLayer";
+import { pinIcon } from "./map/mapIcon";
 
-// Standard Leaflet Icon Fix
-import markerIcon from "leaflet/dist/images/marker-icon.png";
-import markerShadow from "leaflet/dist/images/marker-shadow.png";
-
-let DefaultIcon = L.icon({
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-});
-
-// This component makes the map move when you search
+// Moves the map when the admin searches an address.
 function RecenterMap({ lat, lng }) {
   const map = useMap();
   useEffect(() => {
-    if (lat && lng) {
-      map.setView([lat, lng], 16); // Zoom level 16 is close enough to see streets
-    }
+    if (lat && lng) map.setView([lat, lng], 16);
   }, [lat, lng, map]);
   return null;
 }
 
+function ClickHandler({ onSelect }) {
+  useMapEvents({ click: (e) => onSelect(e.latlng.lat, e.latlng.lng) });
+  return null;
+}
+
 export default function LocationPicker({ selectedLocation, onLocationSelect }) {
-  if (
-    !selectedLocation ||
-    selectedLocation.lat === undefined ||
-    selectedLocation.lng === undefined
-  ) {
-    return (
-      <div className="h-64 bg-slate-100 animate-pulse rounded-2xl flex items-center justify-center text-slate-400">
-        Waiting for valid coordinates...
-      </div>
-    );
+  if (!selectedLocation || selectedLocation.lat === undefined || selectedLocation.lng === undefined) {
+    return <div className="skeleton flex h-64 items-center justify-center rounded-2xl text-neutral-400">Waiting for valid coordinates...</div>;
   }
-
-  function ClickHandler() {
-    useMapEvents({
-      click(e) {
-        const { lat, lng } = e.latlng;
-        onLocationSelect(lat, lng);
-      },
-    });
-    return null;
-  }
-
   return (
-    <div className="leaflet-safe-layer h-60 w-full overflow-hidden rounded-2xl border-2 border-blue-100 dark:border-slate-700 sm:h-72">
-      <MapContainer
-        center={[selectedLocation.lat, selectedLocation.lng]}
-        zoom={13}
-        className="h-full w-full"
-      >
-        <TileLayer url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
+    <div className="leaflet-safe-layer h-60 w-full overflow-hidden rounded-2xl border-2 border-line sm:h-72">
+      <MapContainer center={[selectedLocation.lat, selectedLocation.lng]} zoom={13} className="h-full w-full">
+        <FreeTileLayer />
         <RecenterMap lat={selectedLocation.lat} lng={selectedLocation.lng} />
-        <ClickHandler />
-        <Marker
-          position={[selectedLocation.lat, selectedLocation.lng]}
-          icon={DefaultIcon}
-        />
+        <ClickHandler onSelect={onLocationSelect} />
+        <Marker position={[selectedLocation.lat, selectedLocation.lng]} icon={pinIcon} />
       </MapContainer>
     </div>
   );

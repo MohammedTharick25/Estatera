@@ -37,7 +37,7 @@ export default function Testimonials() {
   return (
     <section
       aria-labelledby="testimonials-heading"
-      className="py-20 bg-slate-50 dark:bg-slate-950 transition-colors"
+      className="bg-canvas py-20 transition-colors"
     >
       <div className="max-w-7xl mx-auto px-4">
         {/* Heading */}
@@ -54,10 +54,11 @@ export default function Testimonials() {
             <motion.div
               key={review.id}
               whileHover={{ y: -8 }}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0, transition: { duration: 0.7, delay: review.id * 0.1, ease: [0.16, 1, 0.3, 1] } }}
               viewport={{ once: true }}
-              className="bg-white dark:bg-slate-900 p-8 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-xl dark:shadow-black/30 transition-all duration-300"
+              className="rounded-2xl border border-line bg-surface p-8 shadow-sm transition-shadow duration-300 hover:shadow-soft"
             >
               {/* Review Text */}
               <p className="italic text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
@@ -70,7 +71,7 @@ export default function Testimonials() {
               </h4>
 
               {/* Role */}
-              <span className="text-sm text-blue-600 font-medium">
+              <span className="text-sm font-medium text-brand-600 dark:text-brand-300">
                 {review.role}
               </span>
             </motion.div>

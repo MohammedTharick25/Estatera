@@ -7,6 +7,7 @@ import StatePanel from "../components/common/StatePanel";
 import { t } from "@lingui/macro";
 import { useLingui } from "@lingui/react";
 import MapSearch from "../components/MapSearch";
+import { searchAddress } from "../services/geocode.service";
 import {
   Map as MapIcon,
   LayoutList,
@@ -82,11 +83,8 @@ export default function Listings() {
   const geocodeLocation = async (address) => {
     if (!address || address.length < 3) return null;
     try {
-      const res = await axios.get(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${address}&limit=1`,
-      );
-      if (res.data.length > 0)
-        return { lat: res.data[0].lat, lng: res.data[0].lon };
+      const hit = await searchAddress(address); // encoded, cached and throttled
+      if (hit) return { lat: hit.lat, lng: hit.lng };
     } catch (err) {
       console.error(err);
     }
@@ -220,7 +218,7 @@ export default function Listings() {
   return (
     <div className="min-h-screen transition-colors duration-500" style={{ background: "var(--canvas)" }}>
       {/* 1. HEADER */}
-      <div className="sticky top-0 z-[900] border-b border-stone-200/80 bg-[#fdfbf6]/90 backdrop-blur-xl dark:border-stone-700 dark:bg-[#101916]/90">
+      <div className="sticky top-0 z-[900] border-b border-stone-200/80 bg-canvas/90 backdrop-blur-xl dark:border-stone-700 dark:bg-canvas/90">
         <div className="mx-auto max-w-[76rem] px-5 py-5 md:py-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-grow">
@@ -285,7 +283,7 @@ export default function Listings() {
               exit={{ height: 0, opacity: 0 }}
               className="overflow-hidden mb-12"
             >
-              <div className="grid grid-cols-1 gap-8 rounded-[1.5rem] border border-stone-200 bg-[#f0ede4] p-8 dark:border-stone-700 dark:bg-slate-900/50 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-8 rounded-[1.5rem] border border-stone-200 bg-sunken p-8 dark:border-stone-700 dark:bg-slate-900/50 md:grid-cols-3">
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-400 mb-3">{t`Category`}</label>
                   <select

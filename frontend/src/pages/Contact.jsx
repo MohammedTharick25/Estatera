@@ -65,7 +65,7 @@ export default function Contact() {
           {/* Contact Info */}
           <div className="lg:col-span-1 space-y-8">
             <div className="flex items-start gap-4">
-              <div className="rounded-xl bg-emerald-950 p-4 text-[#e7c47e] shadow-md">
+              <div className="rounded-xl bg-emerald-950 p-4 text-accent-300 shadow-md">
                 <Phone />
               </div>
 
@@ -81,7 +81,7 @@ export default function Contact() {
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="rounded-xl bg-emerald-950 p-4 text-[#e7c47e] shadow-md">
+              <div className="rounded-xl bg-emerald-950 p-4 text-accent-300 shadow-md">
                 <Mail />
               </div>
 
@@ -97,7 +97,7 @@ export default function Contact() {
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="rounded-xl bg-emerald-950 p-4 text-[#e7c47e] shadow-md">
+              <div className="rounded-xl bg-emerald-950 p-4 text-accent-300 shadow-md">
                 <MapPin />
               </div>
 
